@@ -13,15 +13,12 @@ float if_debug = 0;
 float err_max = 0.2;
 
 // ============================================================================
-// 第2关 思路A：离散航点绕圈，可配置参数（全部由 YAML 读入）
-// 想改绕圈效果只改 template.yaml，再 rosparam load 一次，不用重新 catkin_make
-// ============================================================================
-float circle_radius = 1.5f;        // r  ：圆周半径，单位 m
-int   circle_points = 12;          // N  ：一圈分成多少个航点，必须 >= 3
-float circle_start_angle = 0.0f;   // theta0：起点角度，单位 rad（0 表示圆的最右侧点）
-int   circle_direction = 1;        // s  ：+1 逆时针，-1 顺时针
-float circle_center_x = 0.0f;      // cx ：圆心 x，相对起飞点，单位 m
-float circle_center_y = 0.0f;      // cy ：圆心 y，相对起飞点，单位 m
+float circle_radius = 1.5f;        
+int   circle_points = 12;          
+float circle_start_angle = 0.0f; 
+int   circle_direction = 1;       
+float circle_center_x = 0.0f;     
+float circle_center_y = 0.0f;      
 
 void print_param()
 {
@@ -32,7 +29,6 @@ void print_param()
   if(if_debug == 1) cout << "自动offboard" << std::endl;
   else cout << "遥控器offboard" << std::endl;
 
-  std::cout << "=== 绕圈参数（思路A）===" << std::endl;
   std::cout << "circle_radius: " << circle_radius << " m" << std::endl;
   std::cout << "circle_points: " << circle_points << std::endl;
   std::cout << "circle_start_angle: " << circle_start_angle
@@ -71,7 +67,7 @@ int main(int argc, char **argv)
   nh.param<float>("err_max", err_max, 0);
   nh.param<float>("if_debug", if_debug, 0);
 
-  // 第2关新增：绕圈参数
+  // 绕圈参数
   nh.param<float>("circle_radius", circle_radius, 1.5f);
   nh.param<int>("circle_points", circle_points, 12);
   nh.param<float>("circle_start_angle", circle_start_angle, 0.0f);
@@ -79,7 +75,7 @@ int main(int argc, char **argv)
   nh.param<float>("circle_center_x", circle_center_x, 0.0f);
   nh.param<float>("circle_center_y", circle_center_y, 0.0f);
 
-  // 参数保护：航点太少圆周会退化成三角形；方向只允许 +1 / -1
+  // 参数保护
   if (circle_points < 3)
   {
     ROS_WARN("circle_points=%d 太小，已改为 3", circle_points);
@@ -163,8 +159,7 @@ int main(int argc, char **argv)
     rate.sleep();
   }
 
-  // ==========================================================================
-  // 第2关新增：绕圈任务的运行时状态
+  //新增：
   // circle_k        ：当前正在飞的是第几个航点（1..N；0 只用于起飞后到圆周起点）
   // circle_swept    ：从进入圆周起，实际绕圆心累计扫过的角度（带符号，rad）
   // circle_last_phi ：上一轮实际位置相对圆心的角度
@@ -199,7 +194,6 @@ int main(int argc, char **argv)
         }
         break;
 
-      // mission2: 飞向圆周起点（第 0 个航点）   【新增】
       case 2:
         if (mission_circle_cruise(0, circle_center_x, circle_center_y, circle_radius,
                                   ALTITUDE, circle_start_angle, circle_points,
@@ -216,17 +210,14 @@ int main(int argc, char **argv)
         }
         break;
 
-      // mission3: 沿圆周逐个航点绕行一圈   【新增】
       case 3:
       {
-        // (1) 用实际位置累计绕行进度：这是"真的绕了一圈"的证据
         circle_swept += circle_swept_step(circle_center_x, circle_center_y,
                                           circle_last_phi, circle_phi_inited);
         ROS_INFO_THROTTLE(1.0, "[circle] 航点 %d/%d，实际已绕 %.1f 度",
                           circle_k, circle_points,
                           fabs(circle_swept) * 180.0 / M_PI);
 
-        // (2) 发送当前航点；只有到达了才推进到下一个（逐点推进）
         if (mission_circle_cruise(circle_k, circle_center_x, circle_center_y, circle_radius,
                                   ALTITUDE, circle_start_angle, circle_points,
                                   circle_direction, err_max))
@@ -234,7 +225,7 @@ int main(int argc, char **argv)
           ROS_INFO("[circle] 第 %d/%d 个航点到达", circle_k, circle_points);
           circle_k++;
 
-          // (3) 第 N 个航点与起点重合，走完它就是闭合，一圈结束
+          
           if (circle_k > circle_points)
           {
             float sweep_deg = fabs(circle_swept) * 180.0 / M_PI;
@@ -249,7 +240,6 @@ int main(int argc, char **argv)
         break;
       }
 
-      // mission4: 悬停
       case 4:
         if(hover(3.0))
         {
