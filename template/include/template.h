@@ -45,11 +45,9 @@ void local_pos_cb(const nav_msgs::Odometry::ConstPtr &msg)
 	}
 }
 
-// ============================================================================
-// 第2关新增 1：角度规整
-// 角度是"环形"的：179 度和 -179 度只差 2 度，但直接相减会得到 358 度。
-// 这个函数把任意角度折回 (-pi, pi]，之后再做差、再比较就不会在边界跳变。
-// ============================================================================
+
+// 新增
+
 float wrap_angle(float a)
 {
 	while (a > (float)M_PI)   a -= (float)(2.0 * M_PI);
@@ -79,7 +77,7 @@ bool mission_pos_cruise(float x, float y, float z, float target_yaw, float error
         local_pos.pose.pose.position.x ,local_pos.pose.pose.position.y, local_pos.pose.pose.position.z, yaw * 180.0 / M_PI, 
         x, y, z, target_yaw * 180.0 / M_PI, 
         init_position_x_take_off, init_position_y_take_off, init_position_z_take_off, init_yaw_take_off * 180.0 / M_PI);
-	// 与原来唯一的差别：yaw 的误差用 wrap_angle 求差，避免在 +-180 度处误判
+	
 	if (fabs(local_pos.pose.pose.position.x - x - init_position_x_take_off) < error_max && fabs(local_pos.pose.pose.position.y - y - init_position_y_take_off) < error_max && fabs(local_pos.pose.pose.position.z - z - init_position_z_take_off) < error_max && fabs(wrap_angle(yaw - target_yaw)) < 0.1)
 	{
 		ROS_INFO("到达目标点，巡航点任务完成");
@@ -89,19 +87,14 @@ bool mission_pos_cruise(float x, float y, float z, float target_yaw, float error
 	return false;
 }
 
-// ============================================================================
-// 第2关新增 2：思路A（离散航点绕圈）用到的几何工具
-// 圆周公式： x = cx + r*cos(theta)   y = cy + r*sin(theta)   z = h
-// ============================================================================
-
 // 第 k 个航点的角度： theta_k = theta0 + s * 2*pi*k / N
 float circle_theta(int k, float theta0, int n, int direction)
 {
 	return theta0 + (float)direction * 2.0f * (float)M_PI * (float)k / (float)n;
 }
 
-// 发送圆周上第 k 个航点的位置目标，返回"是否已经到达"。
-// 位置：圆周公式；朝向：机头顺着切线走（逆时针 theta+90 度，顺时针 theta-90 度）。
+
+
 bool mission_circle_cruise(int k, float cx, float cy, float r, float z,
                            float theta0, int n, int direction, float error_max)
 {
@@ -115,10 +108,9 @@ bool mission_circle_cruise(int k, float cx, float cy, float r, float z,
 }
 
 // 计算无人机实际绕圆心转过的角度，返回本轮相对上一轮的增量（带符号，单位 rad）。
-// 第一次调用只记录起始角度并返回 0，之后每轮返回 atan2 差值。
+
 float circle_swept_step(float cx, float cy, float &last_phi, bool &inited)
 {
-	// 实际位置换算到与圆心同一参考系：圆心坐标相对起飞点，故要加上起飞点偏移
 	float px = local_pos.pose.pose.position.x - (cx + init_position_x_take_off);
 	float py = local_pos.pose.pose.position.y - (cy + init_position_y_take_off);
 	float phi = (float)atan2(py, px);
@@ -133,7 +125,8 @@ float circle_swept_step(float cx, float cy, float &last_phi, bool &inited)
 	return d;
 }
 
-// 以首次调用时的当前位置为 XY 平移起点；不进行机体航向旋转。
+
+
 float current_position_cruise_last_position_x = 0;
 float current_position_cruise_last_position_y = 0;
 bool current_position_cruise_flag = false;
