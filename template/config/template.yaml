@@ -1,0 +1,18 @@
+# ===== 基础参数 =====
+# 位置到达判断允许的误差，单位 m
+err_max: 0.15
+# 1 = 程序自动请求 OFFBOARD，0 = 由遥控器切 OFFBOARD
+if_debug: 1
+
+# ===== 第2关 思路A：离散航点绕圈 =====
+# 圆周半径 r，单位 m
+circle_radius: 1.5
+# 一圈分成多少个航点 N（>=3，12 时轨迹已经接近圆）
+circle_points: 12
+# 起点角度 theta0，单位 rad（0 = 圆的最右侧点）
+circle_start_angle: 0.0
+# 绕行方向 s：1 逆时针，-1 顺时针
+circle_direction: 1
+# 圆心相对起飞点的位置，单位 m
+circle_center_x: 0.0
+circle_center_y: 0.0
